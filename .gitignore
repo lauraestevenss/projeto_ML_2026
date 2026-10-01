@@ -216,3 +216,23 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ==========================================
+# Dados do Projeto & Submissoes
+# ==========================================
+data/
+submissions/
+*.csv
+*.parquet
+*.zip
+*.tar.gz
+
+# Modelos treinados guardados
+models/
+*.pkl
+*.joblib
+*.h5
+*.onnx
+
+# Mac OS metadata (se alguem usar Mac)
+.DS_Store
