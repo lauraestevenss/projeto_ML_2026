@@ -1,12 +1,14 @@
-# Voting / stacking / blending and wider random searches (Parting Note 9 of the project brief).
-# Tested on dev with the notebook's nested time-ordered CV; not used in the final notebook (group decision).
+# Extra experiments: wider random searches and voting, stacking and blending.
+# We tested these on dev with the same nested time-ordered CV as the notebook, but did not use them in the 
+# final model (see the end of Section 3.5 of the notebook).
 #
-# To re-run it, paste the code into notebooks/Group15_structured.ipynb after Section 3.3.2. It relies on the
-# notebook's globals (X_dev, y_dev, FOLDS, TimeFolds, make_time_folds, build_pipeline, make_preprocessor,
-# S2_numeric, S2_categorical, model_results, search_space, thresholds, date, random_state, ...).
-#   * Part 1 (seconds): soft voting of the two tuned models of Section 3.3, from their nested out-of-fold probabilities.
-#   * Part 2 (about 17 minutes): RandomizedSearchCV with 60 draws per model, as from Week 10 on, then voting,
-#     stacking and blending of the tuned members, all inside the same outer folds.
+# This file does not run on its own. To run it, paste the code into the notebook after Section 3.3.2,
+# because it uses variables and functions defined there (X_dev, y_dev, FOLDS, TimeFolds, build_pipeline,
+# make_preprocessor, S2_numeric, S2_categorical, model_results, search_space, thresholds, random_state, etc.).
+#
+# Part 1 takes a few seconds: soft vote of the tuned models, using their nested out-of-fold probabilities.
+# Part 2 takes about 17 minutes: RandomizedSearchCV with 60 combinations per model, followed by voting, 
+# stacking and blending of the tuned models, all inside the same outer folds.
 
 import numpy as np
 import pandas as pd
@@ -43,20 +45,13 @@ display(pd.DataFrame([compare("L1", l1_oof, l1_oof), compare("Random Forest", rf
 d = fold_aucs(vote_oof) - fold_aucs(rf_oof)
 print(f"vote vs Random Forest: ΔAUC {d.mean():+.4f}, 2·SE {2 * d.std(ddof=1) / np.sqrt(len(d)):.4f}")
 
-# Submission used for the Kaggle check, made before class_weight was removed from the grids
-# (public score 0.79805 vs 0.78758 for the L1 model at that time):
-# from sklearn.ensemble import VotingClassifier
-# vote_threshold = plateau_centre(y_dev[seen], vote_oof[seen])[0]          # 0.44
-# fit = lambda n: GridSearchCV(*search_space[n], scoring="roc_auc", cv=TimeFolds(3), n_jobs=-1).fit(X_dev, y_dev)
-# members = [(n, clone(search_space[n][0]).set_params(**fit(n).best_params_))
-#            for n in ["Logistic Regression (L1)", "Random Forest"]]
-# vote_model = VotingClassifier(members, voting="soft").fit(X_full, y_full)
-# vote_label = (vote_model.predict_proba(test.drop(columns=[target], errors="ignore"))[:, 1] >= vote_threshold).astype(int)
-# sample_sub[["ID"]].merge(pd.DataFrame({"ID": test["ID"].values, target: vote_label}), on="ID", how="left") \
-#     .to_csv("Group15_vote_L1_RF_predictions.csv", index=False)
+# Kaggle submission of the soft vote (L1 logistic regression + random forest).
+# We made it before removing class_weight from the grids, so the models were slightly different from the final ones.
+# Its public score was 0.79805, against 0.78758 for the L1 model at that time.
+# We did not choose the final model by the Kaggle score, because that would mean using the test set to make decisions.
+# The final choice was made on dev, with the rule of Section 3.3.2 (see the end of Section 3.5 of the notebook).
 
-
-# ---------- Part 2: 60-draw random searches, then voting, stacking and blending ----------
+# ---------- Part 2: 60 random searches, then voting, stacking and blending ----------
 def random_candidate(model):
     return build_pipeline(model, S2_numeric, S2_categorical)
 
@@ -134,7 +129,8 @@ for n, members in combos.items():
 display(pd.DataFrame(rows).set_index("").round(4))
 
 # Results (4 outer folds, reference = L1 of Section 3.3, AUC 0.785).
-# Part 1 with the current grids; Part 2 was run before class_weight was removed from the grids (the L1 AUC was 0.785 too).
+# Part 1 with the current grids.
+# Part 2 was run before class_weight was removed from the grids (the L1 AUC was 0.785 too).
 #
 # model                          AUC     ΔAUC vs L1  2·SE    folds better  F1*
 # Random Forest (Section 3.3)    0.787   +0.002      0.006   3/4           0.741
@@ -148,9 +144,9 @@ display(pd.DataFrame(rows).set_index("").round(4))
 # vote / stack L1+RF             0.789   +0.004      0.002   4/4           0.747-0.748
 # vote / stack L1+RF+HGB+MLP     0.789   +0.004      0.001   4/4           0.747
 # blend (any combination)        0.782-0.784  -0.003 to -0.001  inside 2·SE  1-2/4
-#
-# The wider searches gave no gain above 2·SE. Soft voting of L1 and RF beat L1 in all four folds (+0.005, 2·SE
-# 0.002) and scored 0.79805 on the Kaggle public leaderboard, but it does not differ from the Random Forest alone
-# (+0.003, 2·SE 0.004), so under the selection rule of Section 3.3.2 it would not be chosen. The group kept the
-# L1 model: it is simpler, its coefficients can be read, and the gain is small and selected among several
-# combinations on the same four folds.
+# The wider searches gave no gain above 2·SE. The soft vote of L1 and RF was better than L1 in all four folds 
+# (+0.005, 2·SE 0.002), but it was not different from the random forest alone (+0.003, 2·SE 0.004), so the
+# selection rule of Section 3.3.2 would not choose it. The same happens with the stacks that include the RF.
+# An earlier version of this vote, made before class_weight was removed from the grids, scored 0.79805 on the
+# Kaggle public leaderboard. We kept the L1 model because it is simpler, its coefficients can be read, and the gain of
+# is small and was picked among several combinations on the same four folds.

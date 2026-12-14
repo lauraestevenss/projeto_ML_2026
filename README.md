@@ -29,6 +29,7 @@ Everything & Then Some, Ltd. is a diversified wholesaler. For every purchase occ
 ├── requirements.txt
 └── README.md
 ```
+The files in `tests/` do not run on their own: they use variables from the main notebook. Each file explains where to paste it. 
 
 ## Data
 

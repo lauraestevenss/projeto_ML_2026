@@ -1,12 +1,11 @@
-# Customer-history experiment (Parting Note 9 of the project brief).
-# Tested in the time-ordered validation, no gain over S2, not used in the final notebook.
+# Extra experiment: the customer's past repeat rate as a feature.
+# We tested it with the time-ordered validation and it did not improve on S2, so it is not in the final notebook.
 #
-# This is the code removed from notebooks/Group15_structured.ipynb:
-#   * Section 2.13: the CustomerHistory transformer and the history_features list;
-#   * Section 2.14: the optional ("history", CustomerHistory()) step of build_pipeline;
-#   * Section 3.2.1: feature set "S3 + customer history".
-# To re-run it, paste the class into the notebook after Section 2.13 and use build_pipeline_with_history
-# and the S3 entry below in Section 3.2.1. It relies on the notebook's globals (date, make_preprocessor, ...).
+# Was in an earlier version of the notebook (data preparation, build_pipeline and Section 3.2.1).
+# No clear gain over S2, so we removed it from the final notebook.
+# This file does not run on its own. To run it, paste the class into the notebook before build_pipeline and use
+# build_pipeline_with_history and the feature set below in Section 3.2.1. It uses variables and functions
+# defined in the notebook (date, make_preprocessor, original, engineered, S2_categorical, etc.).
 
 import numpy as np
 import pandas as pd
@@ -18,7 +17,8 @@ date = "purchase_date"
 
 
 class CustomerHistory(TransformerMixin, BaseEstimator):
-    """Estimate repeat rates using outcomes known before each purchase."""
+    """For each purchase, estimates how often the customer bought again in the past,
+    using only outcomes that were already known on the purchase date."""
 
     def __init__(self, prior_strength=5):
         self.prior_strength = prior_strength
@@ -52,7 +52,7 @@ class CustomerHistory(TransformerMixin, BaseEstimator):
         for customer_id, purchase_date in zip(
             df["customer_id"], pd.to_datetime(df[date]).to_numpy()
         ):
-            # Calculate the overall rate using only outcomes already known
+            # Overall repeat rate, using only the outcomes known before this purchase
             available = self.labels_[self.known_on_ < purchase_date]
             overall_rate = available.mean() if len(available) else 0.5
 
@@ -62,6 +62,7 @@ class CustomerHistory(TransformerMixin, BaseEstimator):
                 known_on, labels = self.by_customer_[customer_id]
                 past_labels = labels[known_on < purchase_date]
 
+            # Customers with few known outcomes are pulled towards the overall rate
             n = len(past_labels)
             rate = (
                 past_labels.sum() + self.prior_strength * overall_rate
@@ -81,8 +82,7 @@ history_features = ["customer_past_repeat_rate", "customer_past_labels"]
 
 def build_pipeline_with_history(model, numeric, categorical, history=False, select=False,
                                 make_preprocessor=None, vote_selector=None):
-    """(customer history) -> preprocessing -> drop constant columns -> (vote selection) -> model.
-    Same as the notebook's build_pipeline before the history step was removed."""
+    """The notebook's build_pipeline with the optional customer history step at the start."""
     steps = [("history", CustomerHistory())] if history else []
     steps += [("prep", make_preprocessor(numeric, categorical)), ("drop_constant", VarianceThreshold(0.0))]
     if select:
@@ -91,21 +91,21 @@ def build_pipeline_with_history(model, numeric, categorical, history=False, sele
     return Pipeline(steps)
 
 
-# Feature set as it was in Section 3.2.1 (original, engineered and S2_categorical are notebook globals):
-# "S3 + customer history": dict(numeric=original + engineered + history_features, categorical=S2_categorical, history=True),
+# Feature set used in Section 3.2.1:
+# "S2 + customer history": dict(numeric=original + engineered + history_features, categorical=S2_categorical, history=True),
 
-# Relevance on the full training set (Section 2.13, before removal):
-#   |r| customer_past_repeat_rate = 0.427, customer_past_labels = 0.288
+# Correlation with the target on all the training data: |r| = 0.427 for customer_past_repeat_rate
+# and 0.288 for customer_past_labels.
 #
-# Result in Section 3.2.1, from an earlier version of the notebook with five time-ordered folds
-# (reference = S2 + engineered):
+# Results from an earlier version of the notebook, which used five time-ordered folds instead of four
+# (so the values are slightly different from the final notebook):
 #
-# model                 feature set             AUC    F1@0.5  F1*    threshold  ΔAUC vs S2  2·SE   folds better
-# logistic regression   S2 (reference)          0.784  0.745   0.752  0.44        0.000       0.000  0/5
-# logistic regression   S3 + customer history   0.785  0.747   0.752  0.46        +0.001      0.003  4/5
-# k-NN                  S2 (reference)          0.770  0.738   0.740  0.41        0.000       0.000  0/5
-# k-NN                  S3 + customer history   0.775  0.741   0.744  0.41        +0.005      0.005  5/5
+# model                 feature set              AUC    F1@0.5  F1*    threshold  ΔAUC vs S2  2·SE   folds better
+# logistic regression   S2 (reference)           0.784  0.745   0.752  0.44        0.000       0.000  0/5
+# logistic regression   S2 + customer history    0.785  0.747   0.752  0.46        +0.001      0.003  4/5
+# k-NN                  S2 (reference)           0.770  0.738   0.740  0.41        0.000       0.000  0/5
+# k-NN                  S2 + customer history    0.775  0.741   0.744  0.41        +0.005      0.005  5/5
 #
-# Logistic regression: no gain (+0.001, inside 2·SE). k-NN: +0.005, equal to 2·SE, so not a clear gain.
-# The feature also adds a target-based step and its last known labels end in February 2025, while the test
-# period runs to October 2026. It was therefore left out of the final notebook.
+# Logistic regression: +0.001 (2·SE 0.003), no gain. k-NN: +0.005 (2·SE 0.005), also not a clear gain.
+# It also uses the target of earlier purchases, and in the test period the known outcomes would be
+# more than a year old (last ones from February 2025). Left out of the final notebook.
