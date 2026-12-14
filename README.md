@@ -24,7 +24,8 @@ Everything & Then Some, Ltd. is a diversified wholesaler. For every purchase occ
 │   └── 02_pipeline.ipynb
 ├── src/
 ├── tests/
-│   └── customer_history_experiment.py   # tested experiment left out of the final notebook
+│   ├── customer_history_experiment.py   # tested experiments left out of the final notebook
+│   └── voting_experiment.py
 ├── requirements.txt
 └── README.md
 ```
