@@ -52,11 +52,11 @@ The notebooks read them from `../data`.
 2. Put the data files in `data/`.
 3. Open `notebooks/Group15_structured.ipynb` and run all cells (Kernel → Restart & Run All).
 
-The notebook writes the submission file `Homework_Group15_LR_predictions.csv` and the fitted model `Group15_final_model.joblib` in `notebooks/`.
+The notebook writes the submission file `Group15_predictions.csv` and the fitted model `Group15_final_model.joblib` in `notebooks/`.
 
 ## Notebooks
 
-- `Group15_structured.ipynb`: **main notebook** of the project (Contribution → Abstract → I to V → Conclusions).
+- `Group15_structured.ipynb`: **main notebook** of the project (Contribution, Abstract, Sections I to V and Conclusions).
 - `Homework_Group15_LR.ipynb`: first delivery (homework).
 - `01_eda_inicial.ipynb`: draft of the initial exploratory analysis.
 - `02_pipeline.ipynb`: draft of the preprocessing pipeline.

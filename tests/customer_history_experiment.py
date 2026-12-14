@@ -91,13 +91,14 @@ def build_pipeline_with_history(model, numeric, categorical, history=False, sele
     return Pipeline(steps)
 
 
-# Feature set as it was in Section 3.2.1 (original, engineered and stable_c are notebook globals):
-# "S3 + customer history": dict(numeric=original + engineered + history_features, categorical=stable_c, history=True),
+# Feature set as it was in Section 3.2.1 (original, engineered and S2_categorical are notebook globals):
+# "S3 + customer history": dict(numeric=original + engineered + history_features, categorical=S2_categorical, history=True),
 
 # Relevance on the full training set (Section 2.13, before removal):
 #   |r| customer_past_repeat_rate = 0.427, customer_past_labels = 0.288
 #
-# Result in Section 3.2.1 (same five time-ordered folds, reference = S2 + engineered):
+# Result in Section 3.2.1, from an earlier version of the notebook with five time-ordered folds
+# (reference = S2 + engineered):
 #
 # model                 feature set             AUC    F1@0.5  F1*    threshold  ΔAUC vs S2  2·SE   folds better
 # logistic regression   S2 (reference)          0.784  0.745   0.752  0.44        0.000       0.000  0/5
